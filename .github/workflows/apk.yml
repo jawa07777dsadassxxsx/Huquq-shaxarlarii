@@ -1,0 +1,26 @@
+name: APK
+on: [push, workflow_dispatch]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Buyuk Kelajak APK yig'ish
+        run: |
+          set -e
+          export JAVA_HOME="${JAVA_HOME_17_X64:-$JAVA_HOME}"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          java -version
+          wget -q -O "$HOME/gradle.zip" https://services.gradle.org/distributions/gradle-8.7-bin.zip
+          unzip -q "$HOME/gradle.zip" -d "$HOME"
+          unzip -o -q "$(ls Buyuk*.zip | head -1)" -d src
+          cd "$(dirname "$(find src -name settings.gradle | head -1)")"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$HOME/gradle-8.7/bin/gradle" assembleRelease --no-daemon --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/Buyuk_Kelajak.apk"
+      - name: APK ni Releases'ga qo'yish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "bk${{ github.run_number }}" Buyuk_Kelajak.apk --title "Buyuk Kelajak ${{ github.run_number }}" --notes "Buyuk Kelajak — Huquq shahri (10-sinf, barcha mavzular)"
